@@ -101,7 +101,7 @@ jako `openclaw-default`. OpenClaw gateway běží na hostu a volá `http://127.0
 Fronta úloh pro všechny projekty: okno na vyžádání, jinak priorita. Sessions volají
 jen jeho API (`sparkctl`), nikdy nespouštějí kontejnery samy. Profily (comfy, llm, gemma,
 director, gptoss) a doplňky (flux-schnell, audio-music, audio-sfx, vl, asr,
-dabing-separate) jsou v `~/spark-broker/config.yaml` na SPARKu (vzor
+dabing-separate, dabing-asr) jsou v `~/spark-broker/config.yaml` na SPARKu (vzor
 `services/spark-broker/deploy/config.example.yaml`). `rag-schedule.sh` zůstává jen jako
 provisioner profilů volaný brokerem; pevná okna `rag-schedule.timer` neplatí. V režimu
 `control` broker odmítne start, dokud timer běží. Detaily: `services/spark-broker/README.md`.

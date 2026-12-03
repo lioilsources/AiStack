@@ -50,6 +50,7 @@ Při změně portu oprav i sdílený registr portů (DevConventions).
 | 8100 | 0.0.0.0 | spark-broker | host-native (user systemd), fronta úloh SPARKu |
 | 8188 | LAN | ComfyUI | host-native, profil brokera `comfy` |
 | 8101 | 0.0.0.0 | dabing-separate | Demucs, compose v repu CeskyDabing, broker doplněk `dabing-separate` |
+| 8105 | 0.0.0.0 | dabing-asr | WhisperX + pyannote, compose v repu CeskyDabing, broker doplněk `dabing-asr` |
 | 3000 | 0.0.0.0 | mon-grafana | user systemd, dashboard SPARK + JODA (`spark/monitoring/`) |
 | 9090 | 127.0.0.1 | mon-prometheus | user systemd |
 | 9835 | 127.0.0.1 | mon-gpu-exporter | user systemd, nvidia-smi metriky |
