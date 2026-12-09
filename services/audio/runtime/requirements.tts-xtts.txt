@@ -15,6 +15,10 @@ transformers==4.57.1
 # na ImportError. coqui-tts ho má jen v extra [zh]/[languages] (s
 # spacy-pkuseg, které XTTS nepotřebuje), proto samostatně. Čistý Python, MIT.
 pypinyin==0.55.0
+# coqui-tts 0.27.5 importuje six (TTS/tts/utils/text/punctuation.py), ale
+# nedeklaruje ho; dřív ho přinesla jiná závislost, build 2026-12-09 bez něj
+# padl na ModuleNotFoundError. Čistý Python, MIT.
+six==1.17.0
 soundfile==0.13.1
 
 # Wrapper.
