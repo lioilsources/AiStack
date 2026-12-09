@@ -197,6 +197,9 @@ Pasti:
   (jinak `ImportError`), přestože ho XTTS při inferenci nepotřebuje. Referenci
   server čte přes soundfile (`_patch_xtts_audio_loader`), torchcodec je v image
   jen kvůli té kontrole.
+- XTTS `zh-cn` převádí text na pinyin přes **`pypinyin`**, který coqui-tts
+  netáhne (jen extra `[zh]`); bez něj padá každý čínský request. Čínský text
+  nemá mezery za `。，`, proto `_split_text` dělí i podle CJK interpunkce.
 - `Xtts.eval()` vrací `None` (přetěžuje `nn.Module.eval`) — `model.to().eval()`
   v řetězu dá `None` místo modelu.
 - Chatterbox neumí `speed` — parametr se u něj ignoruje.

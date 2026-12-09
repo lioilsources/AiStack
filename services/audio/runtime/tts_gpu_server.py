@@ -98,14 +98,19 @@ def _seed_all(seed: int) -> None:
 
 
 def _split_text(text: str, limit: int) -> list[str]:
-    """Po větách, věty delší než limit po čárkách, nakonec natvrdo."""
-    sentences = [s.strip() for s in re.split(r"(?<=[.!?…])\s+", text.strip()) if s.strip()]
+    """Po větách, věty delší než limit po čárkách, nakonec natvrdo.
+
+    Čínská a japonská interpunkce (。！？ ，；：、) se píše bez mezery za sebou,
+    proto se u ní dělí i bez mezery; jinak by celý zh text skončil jako jedna
+    věta rozsekaná natvrdo uprostřed slova (limit XTTS pro zh-cn je 82 znaků).
+    """
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?…])\s+|(?<=[。！？])\s*", text.strip()) if s.strip()]
     chunks: list[str] = []
     cur = ""
     for sentence in sentences:
         parts = [sentence]
         if len(sentence) > limit:
-            parts = [p.strip() for p in re.split(r"(?<=[,;:])\s+", sentence) if p.strip()]
+            parts = [p.strip() for p in re.split(r"(?<=[,;:])\s+|(?<=[，；：、])\s*", sentence) if p.strip()]
         for part in parts:
             while len(part) > limit:
                 cut = part.rfind(" ", 0, limit)
