@@ -48,7 +48,8 @@ RUN pip install --no-cache-dir \
         --extra-index-url https://download.pytorch.org/whl/cu130 \
         -c /tmp/constraints.tts-gpu.txt -r /tmp/requirements.tts-xtts.txt \
     && python3 -c "import torch; assert torch.__version__.startswith('2.10'), torch.__version__" \
-    && python3 -c "from TTS.tts.models.xtts import Xtts; print('coqui-tts OK')"
+    && python3 -c "from TTS.tts.models.xtts import Xtts; print('coqui-tts OK')" \
+    && python3 -c "from TTS.tts.layers.xtts.tokenizer import chinese_transliterate as t; print('zh-cn OK', t('你好'))"
 
 COPY runtime/tts_gpu_server.py /srv/tts_gpu_server.py
 WORKDIR /srv
