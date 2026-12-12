@@ -83,12 +83,12 @@ addons:
     detect: '[ "$(docker inspect -f {{.State.Running}} dabing-separate 2>/dev/null)" = true ]'
     mem_gib: 8
     max_jobs: 1
-  dabing-asr:  # WhisperX large-v3 (CPU, CTranslate2 aarch64 bez CUDA) + pyannote 3.1 na GPU (CeskyDabing), :8105 — mem_gib odhad
+  dabing-asr:  # Cohere Transcribe 2.0 (záloha WhisperX) + pyannote 3.1 (CeskyDabing), :8105 — na GPU špička 12 GiB na 24min souboru (12. 12.)
     profiles: [comfy, llm, gemma]
     up: cd ~/deploy/CeskyDabing && docker compose -f deploy/compose.spark.yaml up -d asr && for i in $(seq 60); do curl -sf -m5 -o /dev/null localhost:8105/healthz && exit 0; sleep 5; done; exit 1
     down: cd ~/deploy/CeskyDabing && docker compose -f deploy/compose.spark.yaml stop asr
     detect: '[ "$(docker inspect -f {{.State.Running}} dabing-asr 2>/dev/null)" = true ]'
-    mem_gib: 10
+    mem_gib: 16
     max_jobs: 1
 
 # Strop priority, který si projekt smí dát sám (víc = dotaz na uživatele).
