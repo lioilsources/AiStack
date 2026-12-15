@@ -63,6 +63,7 @@ type Job struct {
 	Deadline *time.Time `json:"deadline,omitempty"`
 	// Jednorázová akce na čas: do té doby jen čeká ve frontě (vidět v ls). Když čas
 	// nastane, předbíhá dlouhé úlohy, které se dají přerušit a navázat (viz preemptsLong).
+	// Dlouhé dávce not_before jen odloží start (viz timed).
 	NotBefore    *time.Time `json:"not_before,omitempty"`
 	Preemptible  bool       `json:"preemptible"`
 	Resume       bool       `json:"resume"` // run: po SIGTERM jde bezpečně pustit znovu
@@ -186,7 +187,18 @@ func load(path string) (*persisted, error) {
 	return p, nil
 }
 
-// due: jednorázová akce na čas, jejíž čas už nastal.
+// due: úloha s not_before, jejíž čas už nastal.
 func (j *Job) due(now time.Time) bool {
 	return j.NotBefore != nil && !now.Before(*j.NotBefore)
+}
+
+// long: dlouhá dávka — přerušitelná a umí navázat (run s resume, exec přes sparkctl).
+func (j *Job) long() bool {
+	return j.Preemptible && j.Resume
+}
+
+// timed: jednorázová akce na čas, jejíž čas nastal. Dlouhá dávka s not_before jen
+// odložila start; výsadu akce na čas nemá a řadí se podle priority jako ostatní.
+func (j *Job) timed(now time.Time) bool {
+	return j.due(now) && !j.long()
 }

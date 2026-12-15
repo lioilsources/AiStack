@@ -544,7 +544,8 @@ func (b *Broker) queue() []*Job {
 		x, y := q[a], q[c]
 		// Jednorázová akce, jejíž čas nastal, jde před všechno ostatní — dlouhé úlohy
 		// se jen na chvíli přeruší. Mezi sebou se řadí zase podle priority.
-		if dx, dy := x.due(now), y.due(now); dx != dy {
+		// Dlouhá dávka s not_before tuhle výsadu nemá (viz timed).
+		if dx, dy := x.timed(now), y.timed(now); dx != dy {
 			return dx
 		}
 		if x.Priority != y.Priority {
@@ -687,8 +688,9 @@ func (b *Broker) schedule(now time.Time) {
 // přes sparkctl), takže ztratí jen pár minut. Lease bez resume (tribute, okno) chrání
 // dál priorita: odsunutí by ho zabilo, ne přerušilo.
 // Platí i obráceně: běžící akci na čas dlouhá úloha zpátky neodsune (jinak by se přetahovaly).
+// Dlouhá úloha s not_before akcí na čas není: po startu ji odsouvá priorita jako ostatní.
 func preemptsLong(j, a *Job, now time.Time) bool {
-	return j.due(now) && a.NotBefore == nil && a.Preemptible && a.Resume
+	return j.timed(now) && a.long()
 }
 
 // pendingDep vrátí první úlohu z After, která ještě neskončila.
