@@ -654,3 +654,49 @@ func TestDueJobLeadsQueue(t *testing.T) {
 		t.Fatalf("pořadí %s, %s", q[0].ID, q[1].ID)
 	}
 }
+
+// Dlouhá dávka s not_before (knihovna na noc) jen odloží start. Po startu ji úloha
+// s vyšší prioritou odsune jako každou jinou dlouhou úlohu a dávka pak naváže.
+func TestNotBeforeLongJobYieldsToPriority(t *testing.T) {
+	e := newEnv(t, true, "director")
+	at := e.now.Add(time.Minute)
+	long := lease("library", 0, "director")
+	long.Resume = true
+	long.Stages[0].LeaseMin = 4320
+	long.NotBefore = &at
+	lj := e.submit(long)
+	e.adv(2 * time.Minute)
+	e.want(lj.ID, Running)
+
+	dub := lease("dabing", 20, "gptoss")
+	dub.Resume = true
+	dj := e.submit(dub)
+	e.b.Heartbeat(lj.ID, nil)
+	e.tick()
+	e.want(lj.ID, Draining)
+	e.adv(6 * time.Minute)
+	e.want(lj.ID, Queued)
+	e.tick()
+	e.want(dj.ID, Running)
+	if _, err := e.b.Done(dj.ID, DoneReq{}); err != nil {
+		t.Fatal(err)
+	}
+	e.tick()
+	e.tick()
+	e.want(lj.ID, Running)
+}
+
+// Ve frontě dlouhá dávka, jejíž not_before nastal, nepředbíhá vyšší prioritu.
+func TestDueLongJobKeepsPriorityOrder(t *testing.T) {
+	e := newEnv(t, true, "")
+	high := e.submit(lease("storyteller", 50, "director"))
+	at := e.now.Add(-time.Minute)
+	long := lease("library", 0, "comfyui")
+	long.Resume = true
+	long.NotBefore = &at
+	lj := e.submit(long)
+	q := e.b.queue()
+	if q[0].ID != high.ID || q[1].ID != lj.ID {
+		t.Fatalf("pořadí %s, %s", q[0].ID, q[1].ID)
+	}
+}
