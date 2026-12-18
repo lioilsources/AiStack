@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -10,6 +11,7 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -83,6 +85,46 @@ func withLogging(next http.Handler) http.Handler {
 	})
 }
 
+// withCtrlAuth guards the control plane (/ctrl/*), which can start and stop
+// container stacks via the controller manager. It fails closed: if the token is
+// empty the control plane is disabled entirely (503); otherwise a matching
+// Bearer token is required (401). This does not touch the model proxies, so
+// LLM/OCR/audio clients are unaffected.
+func withCtrlAuth(token string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if token == "" {
+				writeGatewayError(w, http.StatusServiceUnavailable,
+					"control plane disabled: set GATEWAY_CTRL_TOKEN")
+				return
+			}
+			if !validBearer(r.Header.Get("Authorization"), token) {
+				writeGatewayError(w, http.StatusUnauthorized,
+					"control plane requires a valid bearer token")
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+// validBearer reports whether the Authorization header carries the expected
+// token, compared in constant time.
+func validBearer(header, token string) bool {
+	const prefix = "Bearer "
+	if len(header) <= len(prefix) || !strings.EqualFold(header[:len(prefix)], prefix) {
+		return false
+	}
+	got := header[len(prefix):]
+	return subtle.ConstantTimeCompare([]byte(got), []byte(token)) == 1
+}
+
+func writeGatewayError(w http.ResponseWriter, code int, msg string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	fmt.Fprintf(w, `{"error":{"message":%q,"type":"gateway_auth"}}`, msg) //nolint:errcheck
+}
+
 func withCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
@@ -112,6 +154,7 @@ func main() {
 	audioAPIURL := envOr("AUDIO_API_URL", "http://audio:8093")
 	controllerURL := envOr("CONTROLLER_URL", "http://controller:8090")
 	addr := envOr("LISTEN_ADDR", ":8080")
+	ctrlToken := os.Getenv("GATEWAY_CTRL_TOKEN")
 
 	llmProxy := newProxy(litellmURL)
 	ocrProxy := newProxy(ocrAPIURL)
@@ -132,7 +175,8 @@ func main() {
 	// (comfyui.ol1n.com), not through this gateway.
 
 	// Stack controller — POST /ctrl/activate?model=lab|ocr|swarm|tune, GET /ctrl/status, …
-	mux.Handle("/ctrl/", http.StripPrefix("/ctrl", controllerProxy))
+	// Guarded: this can start/stop container stacks, so it requires GATEWAY_CTRL_TOKEN.
+	mux.Handle("/ctrl/", withCtrlAuth(ctrlToken)(http.StripPrefix("/ctrl", controllerProxy)))
 
 	// OCR
 	mux.Handle("/v1/ocr", ocrProxy)
@@ -165,7 +209,11 @@ func main() {
 		"ocr", ocrAPIURL,
 		"audio", audioAPIURL,
 		"controller", controllerURL,
+		"ctrl_auth", ctrlToken != "",
 	)
+	if ctrlToken == "" {
+		slog.Warn("GATEWAY_CTRL_TOKEN is not set — the control plane (/ctrl/*) is disabled")
+	}
 
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		slog.Error("server error", "err", err)
