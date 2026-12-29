@@ -106,6 +106,8 @@ projects:
   dabing: {max: 30}
   aiswarmbattle: {max: 20}
   promoclown: {max: 90}
+  # Olin 29. 12. 2026: Pravdoměr API si o LLM řekne „max prioritou a nečeká“
+  deepfake: {max: 99}
 default_project_max: 20
 
 # Přechodné pevné rezervace pro klienty, kteří broker zatím volat neumí.
