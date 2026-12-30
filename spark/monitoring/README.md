@@ -1,6 +1,6 @@
 # spark/monitoring — Grafana pro SPARK a JODU
 
-Dashboard **SPARK + JODA** ve stylu L40S (TMobileSandbox `70_monitoring`):
+Dashboard **SPARK + JODA** ve stylu dashboardu pro L40S:
 GPU, RAM, swap, tlak na paměť (PSI), CPU, teploty, disky a síť obou strojů.
 
 - Grafana: `http://<SPARK>:3000`. Anonymně jen čtení, admin heslo je v `.env` na SPARKu.
