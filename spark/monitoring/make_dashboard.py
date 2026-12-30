@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generates the "SPARK + JODA" Grafana dashboard -> grafana/dashboards/hosts.json.
 
-Layout follows TMobileSandbox 70_monitoring/make_dashboard.py (L40S). Every node
+Layout follows the L40S dashboard. Every node
 series carries a `host` label (SPARK | JODA) set in prometheus.yml.tmpl.
 GPU panels use nvidia_gpu_exporter (nvidia-smi); GB10 has unified memory, so
 there is no VRAM panel: GPU allocations show up in SPARK RAM.
