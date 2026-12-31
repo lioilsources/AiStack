@@ -700,3 +700,59 @@ func TestDueLongJobKeepsPriorityOrder(t *testing.T) {
 		t.Fatalf("pořadí %s, %s", q[0].ID, q[1].ID)
 	}
 }
+
+func resumableRun(project string, prio int, svcs ...string) SubmitReq {
+	return SubmitReq{Project: project, Title: project + " run", Priority: prio, Resume: true,
+		Stages: []Stage{{Services: svcs, Mode: ModeRun, Command: "x"}}}
+}
+
+// 31. 12. 2026: během odsouvání lease se run úloha každých 15 s spustila a hned zase
+// zastavila (310 pokusů). Dokud se odsouvá kvůli přepnutí, nic nového nestartuje.
+func TestNothingStartsWhileDrainingForSwitch(t *testing.T) {
+	e := newEnv(t, true, "comfy")
+	low := e.submit(lease("webtoon", 20, "comfyui"))
+	e.tick()
+	high := e.submit(lease("storyteller", 40, "director"))
+	run := e.submit(resumableRun("akcent", 20, "flux-schnell"))
+	for i := 0; i < 5; i++ {
+		e.adv(15 * time.Second)
+	}
+	e.want(low.ID, Draining)
+	e.want(run.ID, Queued)
+	if n := e.ex.ran("run "); n != 0 {
+		t.Fatalf("úloha startovala %d×", n)
+	}
+	e.adv(6 * time.Minute)
+	e.tick()
+	e.want(high.ID, Running)
+}
+
+// Úloha, jejíž služby jsou základem obou profilů, přepnutí neblokuje a běží dál.
+func TestSharedServiceJobSurvivesSwitch(t *testing.T) {
+	e := newEnv(t, true, "llm")
+	run := e.submit(resumableRun("akcent", 20, "flux-schnell"))
+	e.tick()
+	e.want(run.ID, Running)
+	comfy := e.submit(lease("webtoon", 20, "comfyui"))
+	e.tick()
+	e.tick()
+	e.want(comfy.ID, Running)
+	e.want(run.ID, Running)
+	if e.ex.procs[0].termed || e.ex.ran("run ") != 1 {
+		t.Fatal("sdílená úloha se neměla zastavit")
+	}
+	if p := e.state(run.ID).Profile; p != "comfy" {
+		t.Fatalf("profil úlohy %s", p)
+	}
+}
+
+// Profil bez sdílené služby ji dál chrání stejná priorita.
+func TestSharedServiceJobBlocksForeignProfile(t *testing.T) {
+	e := newEnv(t, true, "llm")
+	run := e.submit(resumableRun("akcent", 20, "flux-schnell"))
+	e.tick()
+	d := e.submit(lease("webtoon", 20, "director"))
+	e.tick()
+	e.want(run.ID, Running)
+	e.want(d.ID, Queued)
+}
