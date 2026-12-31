@@ -60,7 +60,7 @@ services:
       - LISTEN_ADDR=:8091
       # UGC tovarna (koncept -> cleanplate -> TRELLIS -> push na NAS po LAN)
       - UGC_COMFY_URL=${UGC_COMFY_URL:-http://host.docker.internal:8188}
-      - UGC_NAS_URL=${UGC_NAS_URL:-http://192.168.88.88:8095}
+      - UGC_NAS_URL=${UGC_NAS_URL:?set UGC_NAS_URL in .env, see .env.example}
       - UGC_CHECKPOINT=${UGC_CHECKPOINT:-Illustrious-XL-v2.0.safetensors}
       - UGC_SPOOL=/spool
       # Veřejné image API /v1/image/* (PLAN-image-api.md). Okno = běžící

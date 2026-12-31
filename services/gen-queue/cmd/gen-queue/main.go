@@ -77,7 +77,7 @@ func main() {
 	// power-spike crash GB10).
 	ugcPipe := ugc.New(ugc.Config{
 		Comfy:      ugc.NewComfy(envOr("UGC_COMFY_URL", "http://host.docker.internal:8188")),
-		NAS:        ugc.NewNAS(envOr("UGC_NAS_URL", "http://192.168.88.88:8095"), envOr("UGC_SPOOL", "/spool")),
+		NAS:        ugc.NewNAS(os.Getenv("UGC_NAS_URL"), envOr("UGC_SPOOL", "/spool")),
 		Checkpoint: envOr("UGC_CHECKPOINT", "Illustrious-XL-v2.0.safetensors"),
 		Timeout:    time.Duration(envInt("UGC_STAGE_TIMEOUT_SECONDS", 900)) * time.Second,
 	})
