@@ -4,6 +4,10 @@ Referenční příručka: jak AiStack **provozovat** (up/down/logs), jeho **prav
 rozdíl mezi **NIM** a **vLLM** moduly (+ úskalí), a checklist na **přidání nového** modulu.
 Předpoklad: **vždy** pracovat z `~/deploy/AiStack/` (jinak se nenačte `.env`).
 
+> **Provoz řídí `spark-broker`.** Služby nespouštěj ani nezastavuj ručně: zařaď úlohu přes `sparkctl lease` / `sparkctl exec`
+> (`sparkctl status`, `sparkctl catalog`; návod `services/spark-broker/README.md`). Příkazy `make up-*` / `down-*` níže slouží
+> jako popis modulů a pro jejich stavbu.
+
 ---
 
 ## A. Provoz — up / down / logs / ps
