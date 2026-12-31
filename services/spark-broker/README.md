@@ -115,6 +115,9 @@ zůstává — broker ho volá jako provisioner profilů.
 - `detect` příkazy musí být navzájem výlučné (pořadí `profile_order`); jinak
   advise hlásí špatný profil.
 - Doplněk se startuje jen s rezervou `mem_gib + mem_reserve_gib` v MemAvailable.
+- Úloha, jejíž služby jsou základem i cílového profilu (`tts` je v `comfy` i `llm`),
+  přepnutí neblokuje a běží přes něj dál. Doplňky (`addons`) se nepočítají, ty přepnutí shodí.
+- Dokud se odsouvá kvůli přepnutí, nic nového nestartuje.
 - `recurring` je jen přechod pro PromoClown, dokud jeho heartbeat neumí `POST /v1/jobs`
   (od 26. 10. 2026 prázdné). Denně se opakující pevné okno z configu, priorita z configu,
   neodsouvá se; config se čte jen při startu, změna chce restart brokera.

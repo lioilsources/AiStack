@@ -598,6 +598,7 @@ func (b *Broker) schedule(now time.Time) {
 	}
 	b.hotSince, b.hotWarned = nil, false
 
+	draining := ""         // odsouvá se kvůli přepnutí: nic nového teď nestartovat, hned by to šlo zase dolů
 	blockedHigher := false // vyšší úloha čeká na přepnutí — dál smí jen to, co jde kdykoli odsunout
 	for _, j := range b.queue() {
 		if j.NotBefore != nil && now.Before(*j.NotBefore) {
@@ -610,6 +611,10 @@ func (b *Broker) schedule(now time.Time) {
 		}
 		st := j.Stage()
 		target, _ := b.cat.Target(b.st.Profile, st.Services)
+		if draining != "" {
+			j.Waiting = "čeká na přepnutí profilu kvůli " + draining
+			continue
+		}
 		if target == b.st.Profile && b.st.Profile != "" {
 			if blockedHigher && !j.Preemptible {
 				j.Waiting = "čeká, až se uvolní SPARK pro úlohu s vyšší prioritou"
@@ -654,7 +659,7 @@ func (b *Broker) schedule(now time.Time) {
 		var active []*Job
 		blocker := ""
 		for _, a := range b.st.Jobs {
-			if !a.Active() {
+			if !a.Active() || (a.State == Running && b.rides(a, target)) {
 				continue
 			}
 			active = append(active, a)
@@ -675,12 +680,25 @@ func (b *Broker) schedule(now time.Time) {
 				b.drain(a, now, fmt.Sprintf("SPARK potřebuje %s (%s, priorita %d)", j.ID, j.Project, j.Priority))
 			}
 			j.Waiting = fmt.Sprintf("odsouvám %d úloh(y), pak přepnu na %s", len(active), target)
+			draining = j.ID
 			continue
 		}
 		j.Waiting = "přepínám na " + target
 		b.switchProfile(target, j, now)
 		return
 	}
+}
+
+// rides: služby běžící úlohy jsou základní součástí i cílového profilu (tts je v comfy
+// i v llm), takže přepnutí přežije — neblokuje ho a neodsouvá se. Doplňky se nepočítají,
+// ty přepnutí shodí. 31. 12. 2026 držela CPU úloha s tts profil llm a comfy fronta stála.
+func (b *Broker) rides(a *Job, target string) bool {
+	st := a.Stage()
+	if st == nil || b.st.Profile == "" {
+		return false
+	}
+	addons, ok := b.cat.Fits(target, st.Services)
+	return ok && len(addons) == 0
 }
 
 // preemptsLong: jednorázová akce na čas (její čas nastal) smí odsunout dlouhou úlohu
@@ -1007,6 +1025,11 @@ func (b *Broker) switchProfile(target string, cause *Job, now time.Time) {
 				orDash(from), target, err, esc(clip(tail0(out, 12), 1500)))
 		} else {
 			b.st.Profile, b.st.ProfileSince = target, done
+			for _, j := range b.st.Jobs {
+				if j.Active() {
+					j.Profile = target // přepnutí přežila, viz rides
+				}
+			}
 		}
 		b.saveLocked()
 		b.Kick()
